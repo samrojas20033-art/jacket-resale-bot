@@ -1,0 +1,91 @@
+# Configuración de las herramientas de revisión (las corre verificar.bat).
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+extend-exclude = [".claude/skills", "*.md"]
+
+[tool.ruff.lint]
+# DTZ: fechas con zona horaria. S: seguridad. BLE: errores atrapados sin distinguir.
+select = ["E", "F", "W", "I", "N", "UP", "B", "BLE", "DTZ", "S", "SIM", "PT", "PL", "RUF"]
+ignore = [
+  "PLR2004", # números sueltos: las pruebas del prompt usan montos concretos
+  "PLR0913", "PLR0917", # los cálculos de plata reciben varios datos con nombre
+  "RUF001", "RUF002", "RUF003", # textos en español con símbolos de fórmula (×, −, ÷)
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["nucleo", "datos", "integraciones", "servicios", "tareas", "panel", "herramientas"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+
+[tool.pyright]
+include = ["nucleo", "datos", "integraciones", "servicios", "tareas", "panel", "herramientas", "tests"]
+venvPath = "."
+venv = ".venv"
+pythonVersion = "3.14"
+pythonPlatform = "Windows"
+typeCheckingMode = "standard"
+strict = ["nucleo"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "--strict-markers --strict-config -p no:randomly"
+xfail_strict = true
+filterwarnings = ["error"]
+markers = [
+  "lento: miles de casos o más de unos segundos; corre solo en verificar.bat",
+  "navegador: abre un navegador real; corre solo en verificar.bat",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["nucleo", "datos", "integraciones", "servicios", "tareas", "panel"]
+
+[tool.bandit]
+exclude_dirs = [".venv", ".claude", "tests"]
+
+[tool.importlinter]
+root_packages = ["nucleo", "datos", "integraciones", "servicios", "tareas", "panel"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "nucleo no importa otras capas, ni internet, ni base de datos, ni panel"
+type = "forbidden"
+source_modules = ["nucleo"]
+forbidden_modules = [
+  "datos", "integraciones", "servicios", "tareas", "panel",
+  "sqlite3", "socket", "http", "requests", "streamlit",
+]
+
+[[tool.importlinter.contracts]]
+name = "datos solo importa nucleo"
+type = "forbidden"
+source_modules = ["datos"]
+forbidden_modules = ["integraciones", "servicios", "tareas", "panel"]
+
+[[tool.importlinter.contracts]]
+name = "integraciones solo importa nucleo"
+type = "forbidden"
+source_modules = ["integraciones"]
+forbidden_modules = ["datos", "servicios", "tareas", "panel"]
+
+[[tool.importlinter.contracts]]
+name = "servicios no importa tareas ni panel"
+type = "forbidden"
+source_modules = ["servicios"]
+forbidden_modules = ["tareas", "panel"]
+
+[[tool.importlinter.contracts]]
+name = "panel y tareas pasan por servicios, nunca directo a datos ni integraciones"
+type = "forbidden"
+source_modules = ["panel", "tareas"]
+forbidden_modules = ["datos", "integraciones"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "panel y tareas no se importan entre si"
+type = "independence"
+modules = ["panel", "tareas"]
